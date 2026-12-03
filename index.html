@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>758/ITS Dərs cədvəli</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--today:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:14px 16px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+h1{font-size:18px;margin:0}
+.sub{color:var(--muted);font-size:13px;margin-top:3px}
+main{padding:12px;max-width:600px;margin:0 auto}
+.day{background:var(--card);border-radius:14px;margin-bottom:12px;overflow:hidden;border:1px solid var(--line)}
+.day.today{border:2px solid var(--today);box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+.dayhead{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.dayhead b{font-size:15px}
+.dayhead span{font-size:13px;color:var(--muted)}
+.dayhead .badge{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--today);color:#000;font-weight:700;margin-left:6px}
+.lesson{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.lesson:last-child{border-bottom:none}
+.time{min-width:70px;color:var(--accent);font-size:13px;font-weight:600;line-height:1.4}
+.info{flex:1;min-width:0}
+.name{font-weight:600;font-size:15px}
+.meta{color:var(--muted);font-size:13px;margin-top:3px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--line);margin-right:4px;color:var(--text)}
+.empty{color:var(--muted);padding:14px;font-size:14px}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="758/ITS">
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="sub" id="range"></div>
+</header>
+<main id="days"></main>
+
+<script>
+// Cari həftənin növü: 'upper' (üst) və ya 'lower' (alt)
+// Bu tarixdəki həftə REF_TYPE növündədir, sonrakı həftələr növbələşir
+const REF_TUE='2026-12-01';
+const REF_TYPE='lower';
+
+const DAYS=['Bazar ertəsi','Çərşənbə axşamı','Çərşənbə','Cümə axşamı','Cümə'];
+const TYPES={muhazire:'Mühazirə',seminar:'Seminar',lab:'Laboratoriya'};
+const WEEKS={all:'Hər həftə',upper:'Üst həftə',lower:'Alt həftə'};
+
+const LESSONS=[
+  {day:0,start:'08:00',end:'09:20',title:'Elektronikanın əsasları',type:'muhazire',teacher:'Fuad Qocayev',room:'218',week:'all'},
+  {day:0,start:'11:10',end:'12:30',title:'Kompüter şəbəkələri-2',type:'muhazire',teacher:'Gülnarə Vəlicanova',room:'512',week:'all'},
+
+  {day:1,start:'08:00',end:'09:20',title:'Əməliyyat sistemləri-1',type:'muhazire',teacher:'Sadə Həsənova',room:'205',week:'all'},
+  {day:1,start:'11:10',end:'12:30',title:'Kompüter şəbəkələri-2',type:'seminar',teacher:'Gülnarə Vəlicanova',room:'432',week:'lower'},
+
+  {day:2,start:'08:00',end:'09:20',title:'Kompüter qrafikası',type:'muhazire',teacher:'Güllü Rəhimova',room:'508',week:'all'},
+  {day:2,start:'09:35',end:'10:55',title:'Süni intellekt',type:'muhazire',teacher:'Camal İsmayılov',room:'431',week:'all'},
+  {day:2,start:'11:10',end:'12:30',title:'Web proqramlaşdırma',type:'muhazire',teacher:'Nadir Musayev',room:'420',week:'all'},
+
+  {day:3,start:'08:00',end:'09:20',title:'Elektronikanın əsasları',type:'seminar',teacher:'Fuad Qocayev',room:'562',week:'all'},
+  {day:3,start:'09:35',end:'10:55',title:'Süni intellekt',type:'lab',teacher:'Camal İsmayılov',room:'420',week:'upper'},
+  {day:3,start:'09:35',end:'10:55',title:'Süni intellekt',type:'seminar',teacher:'Camal İsmayılov',room:'420',week:'lower'},
+  {day:3,start:'11:10',end:'12:30',title:'Əməliyyat sistemləri-1',type:'lab',teacher:'Sadə Həsənova',room:'420',week:'lower'},
+
+  {day:4,start:'09:35',end:'10:55',title:'Web proqramlaşdırma',type:'lab',teacher:'Nadir Musayev',room:'434',week:'upper'},
+  {day:4,start:'09:35',end:'10:55',title:'Web proqramlaşdırma',type:'seminar',teacher:'Nadir Musayev',room:'434',week:'lower'},
+  {day:4,start:'11:10',end:'12:30',title:'Kompüter qrafikası',type:'lab',teacher:'Güllü Rəhimova',room:'431',week:'all'}
+];
+
+function mondayOf(d){
+  const x=new Date(d);x.setHours(0,0,0,0);
+  x.setDate(x.getDate()-((x.getDay()+6)%7));
+  return x;
+}
+function iso(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmt(d){
+  return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+}
+function esc(s){
+  return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// Rəsmi həftələr çərşənbə axşamından (Tuesday) başlayır
+function officialType(d){
+  const x=new Date(d);x.setHours(0,0,0,0);
+  x.setDate(x.getDate()-((x.getDay()+5)%7));
+  const diff=Math.round((x-new Date(REF_TUE+'T00:00'))/(7*864e5));
+  const same=((diff%2)+2)%2===0;
+  if(same)return REF_TYPE;
+  return REF_TYPE==='upper'?'lower':'upper';
+}
+
+function render(){
+  const mon=mondayOf(new Date());
+  const wt=officialType(new Date(mon.getTime()+864e5));
+  const todayStr=iso(new Date());
+  const end=new Date(mon);end.setDate(end.getDate()+4);
+  document.getElementById('title').textContent=WEEKS[wt];
+  document.getElementById('range').textContent=fmt(mon)+' – '+fmt(end);
+
+  let html='';
+  DAYS.forEach((name,i)=>{
+    const d=new Date(mon);d.setDate(d.getDate()+i);
+    const isToday=iso(d)===todayStr;
+    const dt=officialType(d);
+    const ls=LESSONS
+      .filter(l=>l.day===i&&(l.week==='all'||l.week===dt))
+      .sort((a,b)=>a.start.localeCompare(b.start));
+    html+=`<section class="day ${isToday?'today':''}">
+      <div class="dayhead"><b>${name}</b><span>${fmt(d)}${isToday?'<span class="badge">BUGÜN</span>':''}</span></div>`;
+    if(!ls.length)html+='<div class="empty">Dərs yoxdur</div>';
+    ls.forEach(l=>{
+      html+=`<div class="lesson">
+        <div class="time">${esc(l.start)}<br>${esc(l.end)}</div>
+        <div class="info">
+          <div class="name">${esc(l.title)}</div>
+          <div class="meta"><span class="tag">${TYPES[l.type]||''}</span>${l.week!=='all'?`<span class="tag">${WEEKS[l.week]}</span>`:''}${l.room?'Otaq '+esc(l.room):''}</div>
+          ${l.teacher?`<div class="meta">${esc(l.teacher)}</div>`:''}
+        </div>
+      </div>`;
+    });
+    html+='</section>';
+  });
+  document.getElementById('days').innerHTML=html;
+
+  const t=document.querySelector('.day.today');
+  if(t)t.scrollIntoView({block:'center'});
+}
+
+render();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+}
+</script>
+</body>
+</html>
