@@ -101,7 +101,10 @@ function officialType(d){
 }
 
 function render(){
-  const mon=mondayOf(new Date());
+  const now=new Date();
+  const mon=mondayOf(now);
+  // Şənbə və bazar günü növbəti həftə göstərilir
+  if(now.getDay()===0||now.getDay()===6) mon.setDate(mon.getDate()+7);
   const wt=officialType(new Date(mon.getTime()+864e5));
   const todayStr=iso(new Date());
   const tomorrowStr=iso(new Date(Date.now()+864e5));

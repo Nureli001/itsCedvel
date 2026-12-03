@@ -1,4 +1,4 @@
-const CACHE = 'its758-v2';
+const CACHE = 'its758-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
